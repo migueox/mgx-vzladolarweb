@@ -38,6 +38,8 @@ import {
   setDefaultProfile,
   getDefaultProfile,
   deleteProfile,
+  splitDocId,
+  buildDocId,
   formatPagoMovilText
 } from './core/profiles.js';
 
@@ -686,22 +688,23 @@ function escapeHtml(str) {
 function exitProfileEditMode() {
   state.editingProfileId = null;
   $('profileForm')?.reset();
+  if ($('pmDocPrefix')) $('pmDocPrefix').value = 'V';
   if ($('profileFormTitle')) $('profileFormTitle').textContent = 'Mis Datos de Pago Móvil';
   if ($('btnSaveProfile')) $('btnSaveProfile').textContent = 'Guardar Perfil de Pago Móvil';
-  if ($('btnCancelEditProfile')) $('btnCancelEditProfile').hidden = true;
 }
 
 function startProfileEditMode(profile) {
   if (!profile) return;
+  const parsedDoc = splitDocId(profile.docId);
   state.editingProfileId = profile.id;
   $('pmAlias').value = profile.alias || '';
   $('pmBank').value = profile.bankCode || '0102';
   $('pmPhone').value = profile.phone || '';
-  $('pmDoc').value = profile.docId || '';
+  if ($('pmDocPrefix')) $('pmDocPrefix').value = parsedDoc.prefix;
+  $('pmDoc').value = parsedDoc.number;
   $('pmHolder').value = profile.holder || '';
   if ($('profileFormTitle')) $('profileFormTitle').textContent = 'Editar Perfil de Pago Móvil';
   if ($('btnSaveProfile')) $('btnSaveProfile').textContent = 'Guardar cambios';
-  if ($('btnCancelEditProfile')) $('btnCancelEditProfile').hidden = false;
   $('profileFormCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('pmAlias')?.focus();
 }
@@ -1053,13 +1056,26 @@ function bindEvents() {
     }
   });
 
+  $('pmDoc')?.addEventListener('input', (e) => {
+    const digitsOnly = e.target.value.replace(/\D/g, '');
+    if (e.target.value !== digitsOnly) {
+      e.target.value = digitsOnly;
+    }
+  });
+
   $('profileForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    const docDigits = $('pmDoc').value.replace(/\D/g, '');
+    if (!docDigits) {
+      showToast('Ingresa el número de Cédula o RIF');
+      $('pmDoc')?.focus();
+      return;
+    }
     const payload = {
       alias: $('pmAlias').value,
       bankCode: $('pmBank').value,
       phone: $('pmPhone').value,
-      docId: $('pmDoc').value,
+      docId: buildDocId($('pmDocPrefix')?.value || 'V', docDigits),
       holder: $('pmHolder').value
     };
     if (state.editingProfileId) {
@@ -1072,14 +1088,10 @@ function bindEvents() {
       const result = addProfile(payload);
       state.profiles = result.profiles;
       e.target.reset();
+      if ($('pmDocPrefix')) $('pmDocPrefix').value = 'V';
       renderProfiles();
       showToast('Perfil de Pago Móvil guardado');
     }
-  });
-
-  $('btnCancelEditProfile')?.addEventListener('click', () => {
-    exitProfileEditMode();
-    showToast('Edición cancelada');
   });
 
   $('profileList').addEventListener('click', (e) => {
@@ -1185,10 +1197,18 @@ function boot() {
   renderProfiles();
 
   if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let swRefreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || swRefreshing) return;
+      swRefreshing = true;
+      window.location.reload();
+    });
     navigator.serviceWorker
       .register('./sw.js')
       .then((reg) => {
         swRegistration = reg;
+        reg.update().catch(() => {});
       })
       .catch(() => {});
   }

@@ -1070,6 +1070,25 @@ body {
   gap: 8px;
 }
 
+.doc-input-group {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.doc-prefix-select {
+  width: 58px;
+  flex-shrink: 0;
+  padding: 9px 6px;
+  text-align: center;
+  font-weight: 800;
+}
+
+.doc-number-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* Profiles */
 .profile-list {
   display: flex;

@@ -293,11 +293,30 @@
             <div class="two-col">
               <div class="field-group">
                 <label class="field-label" for="pmPhone">Teléfono</label>
-                <input id="pmPhone" class="input-control" type="tel" placeholder="0414-1234567" required />
+                <input id="pmPhone" class="input-control" type="tel" inputmode="tel" placeholder="0414-1234567" required />
               </div>
               <div class="field-group">
                 <label class="field-label" for="pmDoc">Cédula / RIF</label>
-                <input id="pmDoc" class="input-control" type="text" placeholder="V-12345678" required />
+                <div class="doc-input-group">
+                  <select id="pmDocPrefix" class="input-control doc-prefix-select" aria-label="Tipo de documento">
+                    <option value="V" selected>V</option>
+                    <option value="E">E</option>
+                    <option value="J">J</option>
+                    <option value="G">G</option>
+                    <option value="P">P</option>
+                  </select>
+                  <input
+                    id="pmDoc"
+                    class="input-control doc-number-input"
+                    type="tel"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    maxlength="12"
+                    autocomplete="off"
+                    placeholder="12345678"
+                    required
+                  />
+                </div>
               </div>
             </div>
             <div class="field-group">
@@ -305,7 +324,6 @@
               <input id="pmHolder" class="input-control" type="text" placeholder="Nombre o Comercio" />
             </div>
             <button type="submit" id="btnSaveProfile" class="btn btn-primary btn-block">Guardar Perfil de Pago Móvil</button>
-            <button type="button" id="btnCancelEditProfile" class="btn btn-outline btn-block" style="margin-top:6px;" hidden>Cancelar edición</button>
           </form>
         </div>
 
@@ -412,7 +430,7 @@
         <div class="card">
           <h2 class="card-title">
             <span>Acerca de VzlaDolar</span>
-            <span class="spread-badge">v1.2.2 · Web / iOS</span>
+            <span class="spread-badge">v1.2.3 · Web / iOS</span>
           </h2>
           <div class="about-list">
             <div class="about-row">

@@ -136,6 +136,42 @@ export function deleteProfile(id, storage = globalThis.localStorage) {
   return list;
 }
 
+export const DOC_PREFIXES = Object.freeze(['V', 'E', 'J', 'G', 'P']);
+
+/**
+ * Separa un documento guardado (ej. "V-12.345.678" o "J-12345678-9") en
+ * prefijo de lista bancaria ('V' | 'E' | 'J' | 'G' | 'P') y solo dígitos.
+ */
+export function splitDocId(rawDocId) {
+  const cleaned = String(rawDocId || '').trim().toUpperCase();
+  const match = cleaned.match(/^([VEJGP])[- ]?(.*)$/);
+  if (match) {
+    return {
+      prefix: match[1],
+      number: match[2].replace(/\D/g, '')
+    };
+  }
+  return {
+    prefix: 'V',
+    number: cleaned.replace(/\D/g, '')
+  };
+}
+
+/**
+ * Combina el prefijo elegido en la lista ('V', 'E', 'J', 'G', 'P') con solo números.
+ */
+export function buildDocId(prefix, rawNumber) {
+  const safePrefix = DOC_PREFIXES.includes(String(prefix || '').toUpperCase())
+    ? String(prefix).toUpperCase()
+    : 'V';
+  const digits = String(rawNumber || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if ((safePrefix === 'J' || safePrefix === 'G' || safePrefix === 'P') && digits.length === 9) {
+    return `${safePrefix}-${digits.slice(0, 8)}-${digits.slice(8)}`;
+  }
+  return `${safePrefix}-${digits}`;
+}
+
 /**
  * Formatea Cédula o RIF de forma limpia (ej. "v-12345678" -> "V-12.345.678", "j-12345678-9" -> "J-12345678-9").
  */
@@ -152,6 +188,13 @@ export function formatDocId(rawDocId) {
       const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
       return `${letter}-${formatted}`;
     }
+  }
+
+  // RIF (J, G, P) ingresado como 9 dígitos seguidos sin guion -> J-12345678-9
+  const rifCompactMatch = cleaned.match(/^([JGP])[-]?(\d{8})(\d)$/);
+  if (rifCompactMatch) {
+    const [, letter, body, check] = rifCompactMatch;
+    return `${letter}-${body}-${check}`;
   }
 
   // RIF (J, G, V, E, P) con guion o sin guion
