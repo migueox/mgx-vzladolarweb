@@ -142,6 +142,7 @@
                 </button>
               </div>
             </div>
+            <div id="secondaryEquivRow" class="conversion-equiv-row" aria-label="Equivalencia en otras divisas"></div>
           </div>
         </div>
 
@@ -272,10 +273,10 @@
 
       <!-- ==================== PESTAÑA 3: PERFILES PAGO MÓVIL ==================== -->
       <section id="panel-profiles" class="tab-panel">
-        <div class="card">
-          <h2 class="card-title">Mis Datos de Pago Móvil</h2>
+        <div class="card" id="profileFormCard">
+          <h2 id="profileFormTitle" class="card-title">Mis Datos de Pago Móvil</h2>
           <p class="legal-note" style="margin:0 0 10px;">
-            Guarda tus cuentas localmente (sin subir nada a internet) y comparte el pago con el monto exacto en Bs de la calculadora.
+            Guarda tus cuentas localmente (sin subir nada a internet), marca tu banco predeterminado (★) y comparte el pago con el monto exacto en Bs.
           </p>
 
           <form id="profileForm">
@@ -303,7 +304,8 @@
               <label class="field-label" for="pmHolder">Titular (opcional)</label>
               <input id="pmHolder" class="input-control" type="text" placeholder="Nombre o Comercio" />
             </div>
-            <button type="submit" class="btn btn-primary btn-block">Guardar Perfil de Pago Móvil</button>
+            <button type="submit" id="btnSaveProfile" class="btn btn-primary btn-block">Guardar Perfil de Pago Móvil</button>
+            <button type="button" id="btnCancelEditProfile" class="btn btn-outline btn-block" style="margin-top:6px;" hidden>Cancelar edición</button>
           </form>
         </div>
 
@@ -410,7 +412,7 @@
         <div class="card">
           <h2 class="card-title">
             <span>Acerca de VzlaDolar</span>
-            <span class="spread-badge">v1.2.0 · Web / iOS</span>
+            <span class="spread-badge">v1.2.1 · Web / iOS</span>
           </h2>
           <div class="about-list">
             <div class="about-row">

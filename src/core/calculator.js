@@ -531,6 +531,26 @@ export function formatRate(value) {
   return formatNumber(value, 2);
 }
 
+/**
+ * Devuelve las equivalencias compactas de las otras 2 divisas del Conversor
+ * (excluyendo la divisa seleccionada actualmente) para comparación instantánea.
+ */
+export function getSecondaryEquivalents(conversion, selectedCurrency = 'USD_BCV') {
+  const others = ['USD_BCV', 'EUR_BCV', 'USDT_BINANCE'].filter((code) => code !== selectedCurrency);
+  return others.map((code) => {
+    const raw = Number(conversion?.[code]);
+    const value = Number.isFinite(raw) ? raw : 0;
+    const formatted = formatNumber(value, 2);
+    if (code === 'USD_BCV') {
+      return { code, label: '$ BCV', display: `$${formatted}`, copyValue: formatted, value };
+    }
+    if (code === 'EUR_BCV') {
+      return { code, label: '€ BCV', display: `€${formatted}`, copyValue: formatted, value };
+    }
+    return { code, label: 'USDT', display: `${formatted} USDT`, copyValue: formatted, value };
+  });
+}
+
 export function buildShareSummary({ amount, fromCurrency, conversion, rateState, bcvMode, profile }) {
   const { useNextUsd, useNextEur } = resolveBcvModeFlags(bcvMode);
   const activeNextUsd = useNextUsd && (!rateState || Number(rateState.nextUsdBcv) > 0);

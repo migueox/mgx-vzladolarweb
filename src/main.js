@@ -7,6 +7,7 @@ import {
   calculateBcvNextChange,
   formatNumber,
   formatRate,
+  getSecondaryEquivalents,
   buildShareSummary
 } from './core/calculator.js';
 import {
@@ -33,6 +34,9 @@ import {
   VE_BANKS,
   loadProfiles,
   addProfile,
+  updateProfile,
+  setDefaultProfile,
+  getDefaultProfile,
   deleteProfile,
   formatPagoMovilText
 } from './core/profiles.js';
@@ -50,6 +54,7 @@ const state = {
   includeIgtf: false,
   rates: loadCachedRates(),
   profiles: loadProfiles(),
+  editingProfileId: null,
   stdCalc: {
     expression: '',
     lastExpression: '',
@@ -425,6 +430,17 @@ function renderCalculator() {
   $('outputRateRef').textContent = `${usingNextOnSelected ? 'Tasa próx.' : 'Tasa'}: Bs ${formatRate(rateByCurr[state.selectedCurrency])}`;
   $('primaryResultVal').textContent = output.display;
 
+  const equivRow = $('secondaryEquivRow');
+  if (equivRow) {
+    const equivs = getSecondaryEquivalents(conv, state.selectedCurrency);
+    equivRow.innerHTML = equivs
+      .map(
+        (eq) =>
+          `<button type="button" class="equiv-pill" data-copy-equiv="${escapeHtml(eq.copyValue)}" data-equiv-display="${escapeHtml(eq.display)}" title="Toca para copiar ${escapeHtml(eq.display)}"><span>${eq.label}:</span><strong>${escapeHtml(eq.display)}</strong></button>`
+      )
+      .join('');
+  }
+
   const taxBox = $('taxBreakdown');
   if (conv.ivaVes > 0 || conv.igtfVes > 0) {
     const parts = [`Base: Bs ${formatNumber(conv.baseVes, 2)}`];
@@ -651,6 +667,9 @@ function handleStdCalcAction(action) {
 }
 
 /* ==================== PERFILES PAGO MÓVIL ==================== */
+const WHATSAPP_ICON_SVG =
+  '<svg class="action-svg-icon action-svg-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.07c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36.19 0 .39.01.56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.2-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.14.46.12.63-.07.17-.2.72-.84.91-1.13.2-.29.39-.24.66-.14.27.1 1.69.8 1.98.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"></path></svg>';
+
 function initBankSelect() {
   const select = $('pmBank');
   select.innerHTML = VE_BANKS.map((b) => `<option value="${b.code}">${b.code} - ${b.name}</option>`).join('');
@@ -664,6 +683,29 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function exitProfileEditMode() {
+  state.editingProfileId = null;
+  $('profileForm')?.reset();
+  if ($('profileFormTitle')) $('profileFormTitle').textContent = 'Mis Datos de Pago Móvil';
+  if ($('btnSaveProfile')) $('btnSaveProfile').textContent = 'Guardar Perfil de Pago Móvil';
+  if ($('btnCancelEditProfile')) $('btnCancelEditProfile').hidden = true;
+}
+
+function startProfileEditMode(profile) {
+  if (!profile) return;
+  state.editingProfileId = profile.id;
+  $('pmAlias').value = profile.alias || '';
+  $('pmBank').value = profile.bankCode || '0102';
+  $('pmPhone').value = profile.phone || '';
+  $('pmDoc').value = profile.docId || '';
+  $('pmHolder').value = profile.holder || '';
+  if ($('profileFormTitle')) $('profileFormTitle').textContent = 'Editar Perfil de Pago Móvil';
+  if ($('btnSaveProfile')) $('btnSaveProfile').textContent = 'Guardar cambios';
+  if ($('btnCancelEditProfile')) $('btnCancelEditProfile').hidden = false;
+  $('profileFormCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('pmAlias')?.focus();
+}
+
 function renderProfiles() {
   const container = $('profileList');
   if (state.profiles.length === 0) {
@@ -675,16 +717,36 @@ function renderProfiles() {
   container.innerHTML = state.profiles
     .map(
       (p) => `
-      <div class="profile-item" data-profile-id="${p.id}">
+      <div class="profile-item${p.isDefault ? ' is-default' : ''}" data-profile-id="${p.id}">
         <div class="profile-head">
-          <strong>${escapeHtml(p.alias)}</strong>
-          <button type="button" class="btn btn-outline btn-sm" data-delete-profile="${p.id}">Eliminar</button>
+          <div class="profile-head-left">
+            <button
+              type="button"
+              class="btn-star-default${p.isDefault ? ' active' : ''}"
+              data-default-profile="${p.id}"
+              title="${p.isDefault ? 'Perfil predeterminado para WhatsApp' : 'Marcar como predeterminado'}"
+              aria-label="${p.isDefault ? 'Perfil predeterminado' : 'Marcar como perfil predeterminado'}"
+            >${p.isDefault ? '★' : '☆'}</button>
+            <strong>${escapeHtml(p.alias)}</strong>
+            ${p.isDefault ? '<span class="profile-default-badge">Predeterminado</span>' : ''}
+          </div>
+          <div class="profile-head-actions">
+            <button type="button" class="btn btn-outline btn-sm" data-edit-profile="${p.id}">Editar</button>
+            <button type="button" class="btn btn-outline btn-sm" data-delete-profile="${p.id}">Eliminar</button>
+          </div>
         </div>
         <div class="profile-meta">${p.bankCode} · ${escapeHtml(p.bankName)}</div>
         <div class="profile-meta">Tel: ${escapeHtml(p.phone)} · Doc: ${escapeHtml(p.docId)} ${p.holder ? `· ${escapeHtml(p.holder)}` : ''}</div>
-        <div class="action-row" style="margin-top:4px;">
+        <div class="profile-actions-row">
           <button type="button" class="btn btn-primary btn-sm" data-copy-profile="${p.id}">Copiar + Bs ${currentBs}</button>
           <button type="button" class="btn btn-outline btn-sm" data-copy-profile-only="${p.id}">Solo datos</button>
+          <button
+            type="button"
+            class="btn btn-outline btn-whatsapp-icon btn-profile-wa"
+            data-whatsapp-profile="${p.id}"
+            title="Enviar datos + Bs ${currentBs} por WhatsApp"
+            aria-label="Enviar Pago Móvil por WhatsApp"
+          >${WHATSAPP_ICON_SVG}</button>
         </div>
       </div>
     `
@@ -904,6 +966,12 @@ function bindEvents() {
     copyText(out.copyValue, `Copiado: ${out.display}`);
   });
 
+  $('secondaryEquivRow')?.addEventListener('click', (e) => {
+    const pill = e.target.closest('[data-copy-equiv]');
+    if (!pill) return;
+    copyText(pill.dataset.copyEquiv, `Copiado: ${pill.dataset.equivDisplay || pill.dataset.copyEquiv}`);
+  });
+
   $('btnShareWhatsapp').addEventListener('click', () => {
     const conv = getCurrentConversion();
     const summary = buildShareSummary({
@@ -912,7 +980,7 @@ function bindEvents() {
       conversion: conv,
       rateState: state.rates,
       bcvMode: state.bcvMode,
-      profile: state.profiles[0] || null
+      profile: getDefaultProfile(state.profiles)
     });
     const url = `https://wa.me/?text=${encodeURIComponent(summary)}`;
     window.open(url, '_blank', 'noopener');
@@ -987,25 +1055,65 @@ function bindEvents() {
 
   $('profileForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const result = addProfile({
+    const payload = {
       alias: $('pmAlias').value,
       bankCode: $('pmBank').value,
       phone: $('pmPhone').value,
       docId: $('pmDoc').value,
       holder: $('pmHolder').value
-    });
-    state.profiles = result.profiles;
-    e.target.reset();
-    renderProfiles();
-    showToast('Perfil de Pago Móvil guardado');
+    };
+    if (state.editingProfileId) {
+      const result = updateProfile(state.editingProfileId, payload);
+      state.profiles = result.profiles;
+      exitProfileEditMode();
+      renderProfiles();
+      showToast('Perfil de Pago Móvil actualizado');
+    } else {
+      const result = addProfile(payload);
+      state.profiles = result.profiles;
+      e.target.reset();
+      renderProfiles();
+      showToast('Perfil de Pago Móvil guardado');
+    }
+  });
+
+  $('btnCancelEditProfile')?.addEventListener('click', () => {
+    exitProfileEditMode();
+    showToast('Edición cancelada');
   });
 
   $('profileList').addEventListener('click', (e) => {
+    const starBtn = e.target.closest('[data-default-profile]');
+    if (starBtn) {
+      state.profiles = setDefaultProfile(starBtn.dataset.defaultProfile);
+      renderProfiles();
+      showToast('Perfil marcado como predeterminado ★');
+      return;
+    }
+    const editBtn = e.target.closest('[data-edit-profile]');
+    if (editBtn) {
+      const p = state.profiles.find((x) => x.id === editBtn.dataset.editProfile);
+      if (p) startProfileEditMode(p);
+      return;
+    }
     const delBtn = e.target.closest('[data-delete-profile]');
     if (delBtn) {
+      if (state.editingProfileId === delBtn.dataset.deleteProfile) {
+        exitProfileEditMode();
+      }
       state.profiles = deleteProfile(delBtn.dataset.deleteProfile);
       renderProfiles();
       showToast('Perfil eliminado');
+      return;
+    }
+    const waBtn = e.target.closest('[data-whatsapp-profile]');
+    if (waBtn) {
+      const p = state.profiles.find((x) => x.id === waBtn.dataset.whatsappProfile);
+      if (p) {
+        const bs = formatNumber(getCurrentConversion().VES, 2);
+        const text = formatPagoMovilText(p, bs);
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      }
       return;
     }
     const copyWithAmt = e.target.closest('[data-copy-profile]');

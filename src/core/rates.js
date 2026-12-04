@@ -13,9 +13,9 @@ export const USDT_REFRESH_INTERVAL_MS = 15 * 60 * 1000; // 15 minutos
 
 // Valores de respaldo iniciales si nunca se ha sincronizado en un dispositivo sin conexión
 export const DEFAULT_RATES = Object.freeze({
-  usdBcv: 51.8425,
-  eurBcv: 54.6110,
-  usdtBinance: 59.4500,
+  usdBcv: 935.4819,
+  eurBcv: 1012.0698,
+  usdtBinance: 1085.0000,
   nextUsdBcv: null,
   nextEurBcv: null,
   nextEffectiveDate: null,

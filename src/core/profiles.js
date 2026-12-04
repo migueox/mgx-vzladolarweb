@@ -1,6 +1,7 @@
 /**
- * TasaVE — Gestor de Perfiles de Pago Móvil (Venezuela)
- * Guarda datos locales de Pago Móvil para copiar y compartir con el monto calculado en 1 toque.
+ * VzlaDolar — Gestor de Perfiles de Pago Móvil (Venezuela)
+ * Guarda datos locales de Pago Móvil para editar, marcar predeterminado, copiar
+ * y compartir con el monto calculado en 1 toque.
  */
 
 const PROFILES_KEY = 'vzladolar_pagomovil_profiles_v1';
@@ -29,12 +30,31 @@ export const VE_BANKS = Object.freeze([
   { code: '0177', name: 'Banfanb' }
 ]);
 
+function resolveBank(bankCode, bankName) {
+  return (
+    VE_BANKS.find((b) => b.code === bankCode) || {
+      code: bankCode || '0102',
+      name: bankName || 'Banco de Venezuela'
+    }
+  );
+}
+
+function ensureSingleDefault(list) {
+  if (!Array.isArray(list) || list.length === 0) return [];
+  const defaultIdx = list.findIndex((p) => Boolean(p?.isDefault));
+  const chosenIdx = defaultIdx >= 0 ? defaultIdx : 0;
+  return list.map((p, idx) => ({
+    ...p,
+    isDefault: idx === chosenIdx
+  }));
+}
+
 export function loadProfiles(storage = globalThis.localStorage) {
   try {
     const raw = storage?.getItem(PROFILES_KEY);
     if (!raw) return [];
     const list = JSON.parse(raw);
-    return Array.isArray(list) ? list : [];
+    return Array.isArray(list) ? ensureSingleDefault(list) : [];
   } catch {
     return [];
   }
@@ -42,17 +62,20 @@ export function loadProfiles(storage = globalThis.localStorage) {
 
 export function saveProfiles(profiles, storage = globalThis.localStorage) {
   try {
-    storage?.setItem(PROFILES_KEY, JSON.stringify(profiles));
+    storage?.setItem(PROFILES_KEY, JSON.stringify(ensureSingleDefault(profiles)));
   } catch {
     // Ignorar límites de almacenamiento
   }
 }
 
+export function getDefaultProfile(profiles = []) {
+  if (!Array.isArray(profiles) || profiles.length === 0) return null;
+  return profiles.find((p) => Boolean(p?.isDefault)) || profiles[0] || null;
+}
+
 export function addProfile(data, storage = globalThis.localStorage) {
-  const bank = VE_BANKS.find((b) => b.code === data.bankCode) || {
-    code: data.bankCode || '0102',
-    name: data.bankName || 'Banco de Venezuela'
-  };
+  const bank = resolveBank(data.bankCode, data.bankName);
+  const current = loadProfiles(storage);
 
   const profile = {
     id: `pm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -61,17 +84,54 @@ export function addProfile(data, storage = globalThis.localStorage) {
     bankName: bank.name,
     phone: String(data.phone || '').trim(),
     docId: String(data.docId || '').trim().toUpperCase(),
+    holder: String(data.holder || '').trim(),
+    isDefault: current.length === 0
+  };
+
+  const list = ensureSingleDefault([profile, ...current]);
+  saveProfiles(list, storage);
+  const savedProfile = list.find((p) => p.id === profile.id) || profile;
+  return { profile: savedProfile, profiles: list };
+}
+
+export function updateProfile(id, data, storage = globalThis.localStorage) {
+  const current = loadProfiles(storage);
+  const idx = current.findIndex((p) => p.id === id);
+  if (idx < 0) {
+    return { profile: null, profiles: current };
+  }
+
+  const prev = current[idx];
+  const bank = resolveBank(data.bankCode ?? prev.bankCode, data.bankName ?? prev.bankName);
+  const updated = {
+    ...prev,
+    alias: String(data.alias || bank.name).trim(),
+    bankCode: bank.code,
+    bankName: bank.name,
+    phone: String(data.phone || '').trim(),
+    docId: String(data.docId || '').trim().toUpperCase(),
     holder: String(data.holder || '').trim()
   };
 
-  const list = loadProfiles(storage);
-  list.unshift(profile);
-  saveProfiles(list, storage);
-  return { profile, profiles: list };
+  const next = current.map((p, i) => (i === idx ? updated : p));
+  const normalized = ensureSingleDefault(next);
+  saveProfiles(normalized, storage);
+  return { profile: normalized[idx], profiles: normalized };
+}
+
+export function setDefaultProfile(id, storage = globalThis.localStorage) {
+  const current = loadProfiles(storage);
+  if (!current.some((p) => p.id === id)) return current;
+  const next = current.map((p) => ({
+    ...p,
+    isDefault: p.id === id
+  }));
+  saveProfiles(next, storage);
+  return next;
 }
 
 export function deleteProfile(id, storage = globalThis.localStorage) {
-  const list = loadProfiles(storage).filter((p) => p.id !== id);
+  const list = ensureSingleDefault(loadProfiles(storage).filter((p) => p.id !== id));
   saveProfiles(list, storage);
   return list;
 }
