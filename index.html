@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="gris-negro" data-text-size="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#cfd5df" />
+  <meta name="description" content="VzlaDolar — Conversor y calculadora instantánea de Dólar BCV, Euro BCV y Binance USDT (P2P)." />
+
+  <!-- Configuración App Web (PWA) optimizada para iPhone / iOS Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="VzlaDolar" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+
+  <title>VzlaDolar — Dólar BCV, Euro BCV y Binance USDT</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="stylesheet" href="./src/ui/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra superior -->
+    <header class="topbar">
+      <div class="brand-group">
+        <img class="brand-logo-img" src="./assets/icon-192.png" alt="VzlaDolar" width="38" height="38" />
+        <div>
+          <h1 class="brand-title">VzlaDolar</h1>
+          <div class="brand-subtitle">
+            <span id="syncDot" class="status-dot offline"></span>
+            <span id="syncStatusText">Cargando tasas...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <!-- Selector rápido de los 2 temas oficiales -->
+        <div class="theme-switcher-mini" role="group" aria-label="Selector rápido de temas">
+          <button type="button" class="theme-dot-btn active" data-theme-opt="gris-negro" title="Gris / Negro" aria-label="Tema Gris con botones negro suave"></button>
+          <button type="button" class="theme-dot-btn" data-theme-opt="negro-verde" title="Negro / Verde" aria-label="Tema Negro con botones verdes"></button>
+        </div>
+
+        <button type="button" id="btnRefreshRates" class="btn btn-primary btn-icon" title="Actualizar tasas en vivo" aria-label="Actualizar tasas">
+          ↻
+        </button>
+      </div>
+    </header>
+
+    <!-- Guía discreta solo visible en Safari de iPhone antes de instalarla en pantalla de inicio -->
+    <aside id="iosInstallBanner" class="ios-install-banner" hidden>
+      <div class="ios-install-copy">
+        <strong>Instálala en tu iPhone</strong>
+        <span>Toca el botón <strong>Compartir (⬆️)</strong> y elige <strong>"Agregar a pantalla de inicio"</strong>.</span>
+      </div>
+      <button type="button" id="btnDismissIosBanner" class="btn-clear-input" aria-label="Cerrar aviso">✕</button>
+    </aside>
+
+    <main class="main-content">
+      <!-- ==================== PESTAÑA 1: CONVERSOR ==================== -->
+      <section id="panel-calc" class="tab-panel active">
+        <!-- 1. Primero: los montos de cada valor (tasas) -->
+        <div class="rate-grid">
+          <button type="button" class="rate-card selected" data-select-currency="USD_BCV">
+            <div class="rate-label"><span>Dólar BCV</span><span>$</span></div>
+            <div id="rateUsdBcv" class="rate-value">--</div>
+            <div id="rateUsdUnit" class="rate-unit">Bs / USD</div>
+          </button>
+
+          <button type="button" class="rate-card" data-select-currency="EUR_BCV">
+            <div class="rate-label"><span>Euro BCV</span><span>€</span></div>
+            <div id="rateEurBcv" class="rate-value">--</div>
+            <div id="rateEurUnit" class="rate-unit">Bs / EUR</div>
+          </button>
+
+          <button type="button" class="rate-card" data-select-currency="USDT_BINANCE">
+            <div class="rate-label"><span>Binance P2P</span><span>₮</span></div>
+            <div id="rateUsdtBinance" class="rate-value">--</div>
+            <div class="rate-unit">Bs / USDT</div>
+          </button>
+        </div>
+
+        <!-- 2. Segundo: caja de texto directa para ingresar el monto -->
+        <div class="card converter-card">
+          <div class="calc-input-box">
+            <div class="input-direction-row">
+              <span id="inputDirectionLabel" class="field-label">Monto en Dólar BCV</span>
+              <button type="button" id="btnFlipDirection" class="btn-inline-swap" title="Invertir conversión (Divisa ⇄ Bolívares)">
+                ⇅ Invertir a Bs
+              </button>
+            </div>
+            <div class="amount-input-row">
+              <span id="inputPrefix" class="amount-prefix">$</span>
+              <input
+                id="amountInput"
+                class="amount-input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0,00"
+                value="10"
+                aria-label="Monto a convertir"
+              />
+              <button type="button" id="btnClearAmount" class="btn-clear-input" title="Limpiar monto" aria-label="Limpiar monto">✕</button>
+            </div>
+          </div>
+
+          <div id="taxBreakdown" class="tax-breakdown" hidden></div>
+
+          <!-- 3. Tercero: cuadro de resultado de conversión + íconos Copiar y WhatsApp -->
+          <div class="conversion-output-box">
+            <div class="conversion-output-meta">
+              <span id="outputCurrencyLabel">Conversión a Bolívares (Bs)</span>
+              <span id="outputRateRef" class="conversion-rate-ref">Tasa: --</span>
+            </div>
+            <div class="conversion-output-row">
+              <div id="primaryResultVal" class="conversion-output-value">Bs 0,00</div>
+              <div class="output-actions">
+                <button
+                  type="button"
+                  id="btnCopyConversion"
+                  class="btn btn-primary btn-output-icon"
+                  title="Copiar al portapapeles"
+                  aria-label="Copiar al portapapeles"
+                >
+                  <svg class="action-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  id="btnShareWhatsapp"
+                  class="btn btn-outline btn-output-icon btn-whatsapp-icon"
+                  title="Compartir por WhatsApp"
+                  aria-label="Compartir por WhatsApp"
+                >
+                  <svg class="action-svg-icon action-svg-fill" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.07c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36.19 0 .39.01.56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.2-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.14.46.12.63-.07.17-.2.72-.84.91-1.13.2-.29.39-.24.66-.14.27.1 1.69.8 1.98.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Cuarto: Brecha Cambiaria -->
+        <div class="spread-card">
+          <div class="spread-subtitle">Brecha Cambiaria</div>
+          <div class="spread-row">
+            <div>
+              <strong>USDT vs $ BCV:</strong>
+              <span id="spreadDiffBs">--</span>
+            </div>
+            <span id="spreadPercentBadge" class="spread-badge">--%</span>
+          </div>
+          <div class="spread-row">
+            <div>
+              <strong>USDT vs € BCV:</strong>
+              <span id="spreadEurDiffBs">--</span>
+            </div>
+            <span id="spreadEurPercentBadge" class="spread-badge">--%</span>
+          </div>
+        </div>
+
+        <!-- 5. Quinto: Tasas BCV Próxima (con interruptor para ambas tasas) + IVA 16% + IGTF 3% -->
+        <div id="bcvNextCard" class="spread-card bcv-next-card">
+          <div class="bcv-next-header">
+            <span class="spread-subtitle">Tasas BCV Próxima</span>
+            <button
+              type="button"
+              id="toggleBcvNext"
+              class="toggle-switch"
+              role="switch"
+              aria-checked="false"
+              aria-label="Activar ambas tasas BCV próxima"
+              title="Activar ambas tasas BCV próxima"
+            >
+              <span class="toggle-switch-thumb"></span>
+            </button>
+          </div>
+          <div class="spread-row">
+            <div>
+              <strong>$ BCV:</strong>
+              <span id="bcvNextUsdPrice">--</span>
+            </div>
+            <span id="bcvNextUsdTrend" class="chip-bcv-trend" hidden></span>
+          </div>
+          <div class="spread-row">
+            <div>
+              <strong>€ BCV:</strong>
+              <span id="bcvNextEurPrice">--</span>
+            </div>
+            <span id="bcvNextEurTrend" class="chip-bcv-trend" hidden></span>
+          </div>
+        </div>
+
+        <div class="quick-controls">
+          <div class="chip-row">
+            <button type="button" id="chipIva" class="chip">+IVA 16%</button>
+            <button type="button" id="chipIgtf" class="chip">+IGTF 3%</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 2: CALCULADORA COMPLETA ==================== -->
+      <section id="panel-calculator" class="tab-panel">
+        <div class="card stdcalc-card">
+          <div class="stdcalc-display" aria-live="polite">
+            <div id="stdCalcExpr" class="stdcalc-expr"></div>
+            <div id="stdCalcDisplay" class="stdcalc-main">0</div>
+            <div id="stdCalcPreview" class="stdcalc-preview"></div>
+          </div>
+
+          <p class="stdcalc-hint">
+            Al pulsar <strong>=</strong> el monto resultante se envía automáticamente al Conversor.
+          </p>
+
+          <!-- Fila auxiliar: paréntesis, cambio de signo y doble cero -->
+          <div class="stdcalc-extra-row" id="stdCalcExtraPad">
+            <button type="button" class="calc-key calc-key-mini" data-calc-action="paren-open">(</button>
+            <button type="button" class="calc-key calc-key-mini" data-calc-action="paren-close">)</button>
+            <button type="button" class="calc-key calc-key-mini" data-calc-action="toggle-sign">±</button>
+            <button type="button" class="calc-key calc-key-mini" data-calc-val="00">00</button>
+          </div>
+
+          <!-- Teclado completo 4×5 -->
+          <div class="stdcalc-grid" id="stdCalcPad">
+            <button type="button" class="calc-key calc-key-util" data-calc-action="clear">C</button>
+            <button type="button" class="calc-key calc-key-util" data-calc-action="backspace" aria-label="Borrar último dígito">⌫</button>
+            <button type="button" class="calc-key calc-key-op" data-calc-val="%">%</button>
+            <button type="button" class="calc-key calc-key-op" data-calc-val="÷">÷</button>
+
+            <button type="button" class="calc-key" data-calc-val="7">7</button>
+            <button type="button" class="calc-key" data-calc-val="8">8</button>
+            <button type="button" class="calc-key" data-calc-val="9">9</button>
+            <button type="button" class="calc-key calc-key-op" data-calc-val="×">×</button>
+
+            <button type="button" class="calc-key" data-calc-val="4">4</button>
+            <button type="button" class="calc-key" data-calc-val="5">5</button>
+            <button type="button" class="calc-key" data-calc-val="6">6</button>
+            <button type="button" class="calc-key calc-key-op" data-calc-val="−">−</button>
+
+            <button type="button" class="calc-key" data-calc-val="1">1</button>
+            <button type="button" class="calc-key" data-calc-val="2">2</button>
+            <button type="button" class="calc-key" data-calc-val="3">3</button>
+            <button type="button" class="calc-key calc-key-op" data-calc-val="+">+</button>
+
+            <button type="button" class="calc-key calc-key-zero" data-calc-val="0">0</button>
+            <button type="button" class="calc-key" data-calc-val=",">,</button>
+            <button type="button" class="calc-key calc-key-eq" data-calc-action="equals">=</button>
+          </div>
+
+          <!-- Apartado inferior: indica y permite elegir si la operación se realiza en Bs o en $ -->
+          <div class="stdcalc-mode-box" aria-live="polite">
+            <div class="stdcalc-mode-head">
+              <span>Operación en:</span>
+              <span id="stdCalcModeBadge" class="spread-badge">Dólar BCV ($)</span>
+            </div>
+            <div class="stdcalc-mode-toggle" role="group" aria-label="Moneda de la operación">
+              <button type="button" id="btnCalcModeBs" class="stdcalc-mode-btn" data-calc-mode="bs">
+                En Bs (Bolívares)
+              </button>
+              <button type="button" id="btnCalcModeDivisa" class="stdcalc-mode-btn active" data-calc-mode="divisa">
+                En $ (Dólar BCV)
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 3: PERFILES PAGO MÓVIL ==================== -->
+      <section id="panel-profiles" class="tab-panel">
+        <div class="card">
+          <h2 class="card-title">Mis Datos de Pago Móvil</h2>
+          <p class="legal-note" style="margin:0 0 10px;">
+            Guarda tus cuentas localmente (sin subir nada a internet) y comparte el pago con el monto exacto en Bs de la calculadora.
+          </p>
+
+          <form id="profileForm">
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="pmAlias">Alias</label>
+                <input id="pmAlias" class="input-control" type="text" placeholder="Ej: Mi Banesco" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="pmBank">Banco</label>
+                <select id="pmBank" class="input-control"></select>
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="pmPhone">Teléfono</label>
+                <input id="pmPhone" class="input-control" type="tel" placeholder="0414-1234567" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="pmDoc">Cédula / RIF</label>
+                <input id="pmDoc" class="input-control" type="text" placeholder="V-12345678" required />
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="pmHolder">Titular (opcional)</label>
+              <input id="pmHolder" class="input-control" type="text" placeholder="Nombre o Comercio" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Guardar Perfil de Pago Móvil</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Perfiles guardados</h2>
+          <div id="profileList" class="profile-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 4: AJUSTES ==================== -->
+      <section id="panel-settings" class="tab-panel">
+        <!-- Los 2 Temas Visuales -->
+        <div class="card">
+          <h2 class="card-title">Temas Visuales</h2>
+          <div class="theme-cards" id="settingsThemeCards">
+            <button type="button" class="theme-card-btn active" data-theme-opt="gris-negro">
+              <span class="theme-swatch-box" style="background:#cfd5df;">
+                <span class="theme-swatch-pill" style="background:#2d3139;"></span>
+              </span>
+              <span>Gris / Negro</span>
+            </button>
+
+            <button type="button" class="theme-card-btn" data-theme-opt="negro-verde">
+              <span class="theme-swatch-box" style="background:#07090b;">
+                <span class="theme-swatch-pill" style="background:#16a34a;"></span>
+              </span>
+              <span>Negro / Verde</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Accesibilidad: Tamaño de Texto -->
+        <div class="card">
+          <h2 class="card-title">
+            <span>Tamaño de Texto</span>
+            <span id="textSizeBadge" class="spread-badge">Normal · 100%</span>
+          </h2>
+          <p class="legal-note" style="margin:0 0 10px;">
+            Ajusta el tamaño de las letras y números en toda la app para una lectura más cómoda.
+          </p>
+          <div class="text-size-grid" id="textSizeOptions" role="group" aria-label="Tamaño de texto">
+            <button type="button" class="text-size-btn active" data-text-size-opt="normal">
+              <span class="text-size-sample" style="font-size:15px;">Aa</span>
+              <span class="text-size-label">Normal</span>
+            </button>
+            <button type="button" class="text-size-btn" data-text-size-opt="large">
+              <span class="text-size-sample" style="font-size:18px;">Aa</span>
+              <span class="text-size-label">Grande</span>
+            </button>
+            <button type="button" class="text-size-btn" data-text-size-opt="xlarge">
+              <span class="text-size-sample" style="font-size:21px;">Aa</span>
+              <span class="text-size-label">Muy grande</span>
+            </button>
+            <button type="button" class="text-size-btn" data-text-size-opt="xxlarge">
+              <span class="text-size-sample" style="font-size:24px;">Aa</span>
+              <span class="text-size-label">Extra grande</span>
+            </button>
+          </div>
+          <div class="text-size-preview">
+            <span>Vista previa</span>
+            <strong>Bs 1.250,50</strong>
+          </div>
+        </div>
+
+        <!-- Ajuste manual opcional de tasas (modo offline o próxima tasa BCV) -->
+        <div class="card">
+          <h2 class="card-title">Ajuste Manual / Próxima Tasa BCV</h2>
+          <p class="legal-note" style="margin:0 0 10px;">
+            Útil si estás sin internet o deseas cargar manualmente la próxima tasa publicada por el BCV.
+          </p>
+          <form id="manualRatesForm">
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="manualUsd">Dólar BCV (Bs)</label>
+                <input id="manualUsd" class="input-control" type="text" inputmode="decimal" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="manualEur">Euro BCV (Bs)</label>
+                <input id="manualEur" class="input-control" type="text" inputmode="decimal" />
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="manualUsdt">Binance USDT (Bs)</label>
+              <input id="manualUsdt" class="input-control" type="text" inputmode="decimal" />
+            </div>
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="manualNextUsd">Próximo Dólar BCV</label>
+                <input id="manualNextUsd" class="input-control" type="text" inputmode="decimal" placeholder="Opcional" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="manualNextEur">Próximo Euro BCV</label>
+                <input id="manualNextEur" class="input-control" type="text" inputmode="decimal" placeholder="Opcional" />
+              </div>
+            </div>
+            <div class="action-row">
+              <button type="submit" class="btn btn-primary">Aplicar tasas</button>
+              <button type="button" id="btnRestoreLiveRates" class="btn btn-outline">Volver a en vivo</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Acerca de VzlaDolar (Edición Web / iPhone) -->
+        <div class="card">
+          <h2 class="card-title">
+            <span>Acerca de VzlaDolar</span>
+            <span class="spread-badge">v1.2.0 · Web / iOS</span>
+          </h2>
+          <div class="about-list">
+            <div class="about-row">
+              <span class="about-label">Empresa</span>
+              <strong>MGX-SYSTEM</strong>
+            </div>
+            <div class="about-row">
+              <span class="about-label">Contacto</span>
+              <a class="about-link" href="mailto:migueox@outlook.com">migueox@outlook.com</a>
+            </div>
+            <div class="about-row">
+              <span class="about-label">Versión Android</span>
+              <a class="about-link" href="https://github.com/migueox/mgx-vzladolar/releases/latest" target="_blank" rel="noopener">Descargar APK oficial</a>
+            </div>
+          </div>
+          <div class="action-row" style="margin-top:10px;">
+            <button type="button" id="btnCheckWebUpdate" class="btn btn-primary btn-block">
+              Actualizar versión web
+            </button>
+          </div>
+        </div>
+
+        <!-- Aviso Informativo -->
+        <div class="card">
+          <h2 class="card-title">Aviso Informativo</h2>
+          <p class="legal-note legal-note-justified" style="margin:0;">
+            VzlaDolar es una calculadora independiente de carácter exclusivamente informativo. No es una entidad bancaria, casa de cambio ni app oficial del BCV o Binance. Consulta referencias públicas oficiales del Banco Central de Venezuela y cotizaciones públicas de mercado P2P (USDT).
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Navegación inferior (4 pestañas: Conversor, Calculadora, Pago Móvil, Ajustes) -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button type="button" class="nav-btn active" data-tab="calc">
+        <span class="nav-ico">💱</span>
+        <span>Conversor</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="calculator">
+        <span class="nav-ico">🧮</span>
+        <span>Calculadora</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="profiles">
+        <span class="nav-ico">📲</span>
+        <span>Pago Móvil</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="settings">
+        <span class="nav-ico">⚙️</span>
+        <span>Ajustes</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
