@@ -1198,6 +1198,21 @@ body {
   height: 17px;
 }
 
+.pm-wa-preview {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .profile-meta {
   font-size: 0.75rem;
   color: var(--text-secondary);

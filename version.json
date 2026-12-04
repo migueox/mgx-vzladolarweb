@@ -1,18 +1,18 @@
 {
-  "tag_name": "v1.2.3",
-  "name": "VzlaDolar v1.2.3",
-  "body": "- Pago Móvil: selector bancario de Cédula/RIF (V, E, J, G, P) con teclado solo numérico, edición directa, banco predeterminado (★) y envío por WhatsApp\n- Corrección de caché interno en Android para que las actualizaciones de interfaz se muestren siempre de inmediato al actualizar\n- Equivalencia rápida de las otras 2 divisas en el Conversor",
-  "published_at": "2026-12-04T19:30:18.852Z",
-  "html_url": "https://github.com/migueox/mgx-vzladolar/releases/tag/v1.2.3",
+  "tag_name": "v1.2.4",
+  "name": "VzlaDolar v1.2.4",
+  "body": "- Pago Móvil por WhatsApp inteligente: ahora puedes elegir en 1 toque si enviar solo los datos o incluir el monto en Bs (y si el monto es 0 envía solo los datos automáticamente)\n- Widget Claro rediseñado en estilo Perla Platino (#DDE4EE) con tarjetas blancas elevadas, mejor contraste y bordes definidos",
+  "published_at": "2026-12-04T21:36:57.443Z",
+  "html_url": "https://github.com/migueox/mgx-vzladolar/releases/tag/v1.2.4",
   "draft": false,
   "prerelease": false,
   "assets": [
     {
-      "name": "VzlaDolar-v1.2.3.apk",
-      "size": 4176291,
-      "browser_download_url": "https://github.com/migueox/mgx-vzladolar/releases/download/v1.2.3/VzlaDolar-v1.2.3.apk",
+      "name": "VzlaDolar-v1.2.4.apk",
+      "size": 4177425,
+      "browser_download_url": "https://github.com/migueox/mgx-vzladolar/releases/download/v1.2.4/VzlaDolar-v1.2.4.apk",
       "content_type": "application/vnd.android.package-archive",
-      "digest": "sha256:d907779a12941fa5d4929c47e45a40ae88e212a61819b04b4207ae540b40a85d"
+      "digest": "sha256:40e90390d25f2b00604c777da73a31299a1273ff8868a6c36f28690212b1c0cc"
     }
   ]
 }

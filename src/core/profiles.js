@@ -216,3 +216,24 @@ export function formatPagoMovilText(profile, amountBsFormatted = null) {
   if (amountBsFormatted) lines.push(`Bs ${amountBsFormatted}`);
   return lines.join('\n');
 }
+
+/**
+ * Construye las opciones inteligentes para compartir Pago Móvil por WhatsApp:
+ * - Si el monto actual en Bs es <= 0, recomienda enviar directamente solo datos (nunca "Bs 0,00").
+ * - Si hay monto positivo, entrega ambas variantes listas (sin monto y con monto).
+ */
+export function buildPagoMovilShareOptions(profile, amountVes = 0, formatBsFn = null) {
+  const num = Number(amountVes);
+  const hasAmount = Number.isFinite(num) && num > 0.005;
+  const formattedBs = hasAmount
+    ? typeof formatBsFn === 'function'
+      ? formatBsFn(num)
+      : num.toFixed(2).replace('.', ',')
+    : null;
+  return {
+    hasAmount,
+    formattedBs,
+    textOnly: formatPagoMovilText(profile),
+    textWithAmount: hasAmount ? formatPagoMovilText(profile, formattedBs) : formatPagoMovilText(profile)
+  };
+}

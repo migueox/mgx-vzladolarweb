@@ -430,7 +430,7 @@
         <div class="card">
           <h2 class="card-title">
             <span>Acerca de VzlaDolar</span>
-            <span class="spread-badge">v1.2.3 · Web / iOS</span>
+            <span class="spread-badge">v1.2.4 · Web / iOS</span>
           </h2>
           <div class="about-list">
             <div class="about-row">
@@ -482,6 +482,28 @@
         <span>Ajustes</span>
       </button>
     </nav>
+  </div>
+
+  <!-- Modal inteligente para compartir Pago Móvil por WhatsApp (sin monto o con monto) -->
+  <div id="pmWhatsappModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pmWaModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="pmWaModalTitle" class="modal-title">Compartir por WhatsApp</h2>
+          <div id="pmWaModalSubtitle" class="legal-note">Elige si deseas incluir el monto actual</div>
+        </div>
+        <button type="button" id="btnClosePmWaModal" class="btn btn-outline btn-icon" aria-label="Cerrar">✕</button>
+      </div>
+
+      <pre id="pmWaPreviewBox" class="pm-wa-preview"></pre>
+
+      <button type="button" id="btnSendPmWaWithAmount" class="btn btn-primary btn-block">
+        Enviar con monto
+      </button>
+      <button type="button" id="btnSendPmWaOnly" class="btn btn-outline btn-block">
+        Enviar solo datos (sin monto)
+      </button>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

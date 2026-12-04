@@ -40,7 +40,8 @@ import {
   deleteProfile,
   splitDocId,
   buildDocId,
-  formatPagoMovilText
+  formatPagoMovilText,
+  buildPagoMovilShareOptions
 } from './core/profiles.js';
 
 const IOS_BANNER_DISMISSED_KEY = 'vzladolar_ios_banner_dismissed_v1';
@@ -57,6 +58,7 @@ const state = {
   rates: loadCachedRates(),
   profiles: loadProfiles(),
   editingProfileId: null,
+  pendingWhatsappProfileId: null,
   stdCalc: {
     expression: '',
     lastExpression: '',
@@ -709,6 +711,34 @@ function startProfileEditMode(profile) {
   $('pmAlias')?.focus();
 }
 
+function openPmWhatsappModal(profile) {
+  if (!profile) return;
+  const convVes = getCurrentConversion().VES;
+  const opts = buildPagoMovilShareOptions(profile, convVes, (v) => formatNumber(v, 2));
+
+  if (!opts.hasAmount) {
+    window.open(`https://wa.me/?text=${encodeURIComponent(opts.textOnly)}`, '_blank', 'noopener');
+    return;
+  }
+
+  state.pendingWhatsappProfileId = profile.id;
+  if ($('pmWaModalSubtitle')) {
+    $('pmWaModalSubtitle').textContent = `${profile.alias} · ¿Incluir el monto del conversor?`;
+  }
+  if ($('pmWaPreviewBox')) {
+    $('pmWaPreviewBox').textContent = opts.textOnly;
+  }
+  if ($('btnSendPmWaWithAmount')) {
+    $('btnSendPmWaWithAmount').textContent = `Enviar con Bs ${opts.formattedBs}`;
+  }
+  $('pmWhatsappModal')?.classList.add('open');
+}
+
+function closePmWhatsappModal() {
+  state.pendingWhatsappProfileId = null;
+  $('pmWhatsappModal')?.classList.remove('open');
+}
+
 function renderProfiles() {
   const container = $('profileList');
   if (state.profiles.length === 0) {
@@ -1014,6 +1044,13 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
+    if ($('pmWhatsappModal')?.classList.contains('open')) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closePmWhatsappModal();
+      }
+      return;
+    }
     if (state.activeTab !== 'calculator') return;
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
@@ -1121,11 +1158,7 @@ function bindEvents() {
     const waBtn = e.target.closest('[data-whatsapp-profile]');
     if (waBtn) {
       const p = state.profiles.find((x) => x.id === waBtn.dataset.whatsappProfile);
-      if (p) {
-        const bs = formatNumber(getCurrentConversion().VES, 2);
-        const text = formatPagoMovilText(p, bs);
-        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-      }
+      if (p) openPmWhatsappModal(p);
       return;
     }
     const copyWithAmt = e.target.closest('[data-copy-profile]');
@@ -1177,6 +1210,31 @@ function bindEvents() {
     renderRatesHeader();
     renderCalculator();
     showToast('Tasas aplicadas y guardadas offline');
+  });
+
+  $('btnClosePmWaModal')?.addEventListener('click', closePmWhatsappModal);
+  $('pmWhatsappModal')?.addEventListener('click', (e) => {
+    if (e.target === $('pmWhatsappModal')) closePmWhatsappModal();
+  });
+  $('btnSendPmWaWithAmount')?.addEventListener('click', () => {
+    const p = state.profiles.find((x) => x.id === state.pendingWhatsappProfileId);
+    if (!p) {
+      closePmWhatsappModal();
+      return;
+    }
+    const opts = buildPagoMovilShareOptions(p, getCurrentConversion().VES, (v) => formatNumber(v, 2));
+    closePmWhatsappModal();
+    window.open(`https://wa.me/?text=${encodeURIComponent(opts.textWithAmount)}`, '_blank', 'noopener');
+  });
+  $('btnSendPmWaOnly')?.addEventListener('click', () => {
+    const p = state.profiles.find((x) => x.id === state.pendingWhatsappProfileId);
+    if (!p) {
+      closePmWhatsappModal();
+      return;
+    }
+    const opts = buildPagoMovilShareOptions(p, 0);
+    closePmWhatsappModal();
+    window.open(`https://wa.me/?text=${encodeURIComponent(opts.textOnly)}`, '_blank', 'noopener');
   });
 
   $('btnRestoreLiveRates').addEventListener('click', () => syncRates(true, 'all'));
