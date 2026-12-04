@@ -1,0 +1,18 @@
+{
+  "tag_name": "v1.2.2",
+  "name": "VzlaDolar v1.2.2",
+  "body": "- Auto-actualizador mejorado sin límite de consultas en operadoras con IP compartida (CDN + respaldo directo)\n- Perfiles de Pago Móvil con edición, banco predeterminado (★) y envío directo por WhatsApp\n- Equivalencia rápida de las otras 2 divisas en el Conversor y tasas de respaldo actualizadas",
+  "published_at": "2026-12-04T19:20:28.890Z",
+  "html_url": "https://github.com/migueox/mgx-vzladolar/releases/tag/v1.2.2",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+    {
+      "name": "VzlaDolar-v1.2.2.apk",
+      "size": 4174785,
+      "browser_download_url": "https://github.com/migueox/mgx-vzladolar/releases/download/v1.2.2/VzlaDolar-v1.2.2.apk",
+      "content_type": "application/vnd.android.package-archive",
+      "digest": "sha256:ba965d0099a34d212eb512746be3ca0922bf1caae8c9e7f578b98156b63c567e"
+    }
+  ]
+}
